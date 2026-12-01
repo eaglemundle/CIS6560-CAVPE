@@ -29,11 +29,18 @@ os.makedirs(os.path.dirname(D_CONF), exist_ok=True)
 import os
 import streamlit as st
 
-def get_nvd_api_key():
-    # Streamlit Cloud Secrets
-    if "NVD_API_KEY" in st.secrets:
-        return st.secrets["NVD_API_KEY"]
-    return os.environ.get("NVD_API_KEY")
+
+def get_nvd_api_key() -> str:
+    # 1. Check Streamlit Cloud secrets first (ignore if secrets.toml is missing)
+    try:
+        if "NVD_API_KEY" in st.secrets:
+            return st.secrets["NVD_API_KEY"]
+    except Exception:
+        pass
+
+    # 2. Fallback to local environment variables (.env), or return empty string
+    return os.getenv("NVD_API_KEY", "")
+
 
 def _to_portable_path(path_str: str) -> str:
     """Convert path inside PROJECT_ROOT to a forward-slash relative path for cross-OS portability."""
