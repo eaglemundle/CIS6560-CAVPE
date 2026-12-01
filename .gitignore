@@ -42,3 +42,6 @@ Add-Content -Path .gitignore -Value "`n# PyInstaller build artifacts`nbuild/`ndi
 build/
 dist/
 *.spec
+
+
+detect_sample_anomalies.py

@@ -1,4 +1,4 @@
-name: Release run.exe with Hash
+name: Build and Release run.exe
 
 on:
   push:
@@ -9,18 +9,30 @@ permissions:
   contents: write
 
 jobs:
-  release:
+  build-and-release:
     runs-on: windows-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Install dependencies and build
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+          pyinstaller run.spec
+
       - name: Generate SHA256 Hash
+        id: hash
         shell: pwsh
         run: |
           $hash = (Get-FileHash -Path "dist/run.exe" -Algorithm SHA256).Hash.ToLower()
           "$hash  run.exe" | Out-File -FilePath "dist/run.exe.sha256" -Encoding ascii
-          echo "HASH=$hash" >> $env:GITHUB_ENV
+          "hash=$hash" >> $env:GITHUB_OUTPUT
 
       - name: Create Release and Upload Assets
         uses: softprops/action-gh-release@v2
@@ -29,7 +41,7 @@ jobs:
           body: |
             ### Release Information
             - **File Name:** `run.exe`
-            - **SHA-256:** `${{ env.HASH }}`
+            - **SHA-256:** `${{ steps.hash.outputs.hash }}`
           files: |
             dist/run.exe
             dist/run.exe.sha256
