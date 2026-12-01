@@ -1,0 +1,35 @@
+name: Release run.exe with Hash
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate SHA256 Hash
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash -Path "dist/run.exe" -Algorithm SHA256).Hash.ToLower()
+          "$hash  run.exe" | Out-File -FilePath "dist/run.exe.sha256" -Encoding ascii
+          echo "HASH=$hash" >> $env:GITHUB_ENV
+
+      - name: Create Release and Upload Assets
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "Release ${{ github.ref_name }}"
+          body: |
+            ### Release Information
+            - **File Name:** `run.exe`
+            - **SHA-256:** `${{ env.HASH }}`
+          files: |
+            dist/run.exe
+            dist/run.exe.sha256
